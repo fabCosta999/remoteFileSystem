@@ -1,0 +1,10 @@
+target/
+mount_dir/
+logs/
+.idea/
+*.lock
+*.db-*
+database/
+build_output/
+.env
+!.env.example

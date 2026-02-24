@@ -1,0 +1,84 @@
+x-constants:
+  mount_point: &mount_point ${RFS__MOUNT_POINT:-/mnt/remote-fs}
+  server_url: &server_url ${RFS__SERVER_URL:-http://${RFS__SERVER_HOST:-server}:${RFS__SERVER_PORT:-8080}}
+  database_path: &database_path ${DATABASE_PATH:-database/db.sqlite}
+  display: &display ${DISPLAY:-0}
+  slint_backend: &slint_backend ${SLINT_BACKEND:-software}
+  winit_unix_backend: &winit_unix_backend ${WINIT_UNIX_BACKEND:-x11}
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+      args:
+        bin_name: server # the name of the package
+        app_path: /opt/remote_fs
+    container_name: remote_fs-server
+    ports:
+      - "${RFS__SERVER_PORT:-8080}:8080"
+    volumes:
+      - remote_fs_data:${RFS__FILESYSTEM_ROOT:-/remote_fs}
+      - remote_fs_database:/opt/remote_fs/${DATABASE_PATH:-database/db.sqlite}/..
+    environment:
+      RFS__SERVER_HOST: ${RFS__SERVER_HOST:-server}
+      RFS__SERVER_PORT: ${RFS__SERVER_PORT:-8080}
+      RFS__FILESYSTEM_ROOT: ${RFS__FILESYSTEM_ROOT:-/remote_fs}
+      DATABASE_PATH: *database_path
+      JWT__KEY: ${JWT__KEY}
+    command: >
+      run
+
+  client:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.client
+      args:
+        bin_name: client # the name of the package
+        app_path: /opt/remote_fs
+    container_name: remote_fs-client
+    # privileged: true
+    # network: host # in case X11 does not work properly
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    # depends_on:
+    #   - server
+    environment:
+      RFS__MOUNT_POINT: *mount_point
+      RFS__SERVER_URL: *server_url
+      DISPLAY: *display
+      SLINT_BACKEND: *slint_backend
+      WINIT_UNIX_BACKEND: *winit_unix_backend
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    # command: >
+    #   run --mount-point ${RFS__MOUNT_POINT} --server-url ${RFS__SERVER_URL}
+    tty: true # Keep the terminal open
+    entrypoint: [ "/bin/bash" ]
+
+  develop:
+    image: rust:slim
+    container_name: remote_fs-develop
+    network_mode: host # to see WSLg (:0)
+    ipc: host # Added for shared memory X11
+    environment:
+      DISPLAY: *display
+      SLINT_BACKEND: *slint_backend
+      WINIT_UNIX_BACKEND: *winit_unix_backend
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    volumes:
+      - .:/app
+      - /tmp/.X11-unix:/tmp/.X11-unix # For X11 socket
+      # - ./mount_dir:${RFS__FILESYSTEM_ROOT}
+    working_dir: /app
+    tty: true # Keep the terminal open
+    restart: unless-stopped # Automatically restart unless stopped manually
+
+volumes:
+  remote_fs_data:
+  remote_fs_database:
