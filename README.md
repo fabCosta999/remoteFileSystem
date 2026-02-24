@@ -2,6 +2,9 @@
 
 <img src="client/logo/logo.png" alt="RemoteFileSystem Logo" width="150" height="150" style="border-radius: 50%;">
 
+
+authors: Andro Iulian Lucian, Costa Fabrizio, Dinapoli Mirko
+
 # RemoteFileSystem (RFS)
 
 [![Language](https://img.shields.io/badge/language-Rust-orange.svg?style=flat-square&logo=rust)](https://www.rust-lang.org/)
